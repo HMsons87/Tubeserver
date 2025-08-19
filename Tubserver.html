@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Download Any YouTube Video in Seconds — Fast, Free & Safe</title>
+  <meta name="description" content="Paste the link, choose the quality, and hit download. No sign-up required! A clean, fast, and secure YouTube video downloader UI." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Analytics (Plausible) – replace data-domain with your domain -->
+  <script defer data-domain="tubesaver.example" src="https://plausible.io/js/script.js"></script>
+
+  <style>
+    :root{
+      /* Brand */
+      --yt-red:#FF0000;
+      --yt-black:#0f0f0f;
+      --yt-white:#ffffff;
+      --ring: rgba(255,0,0,.25);
+      --radius: 18px;
+    }
+    /* Light/Dark design tokens */
+    html[data-theme="dark"]{
+      --bg: radial-gradient(1200px 800px at 50% -20%, #121212 0%, #0a0a0a 55%, #060606 100%);
+      --surface:#141414; 
+      --surface-2:#1a1a1a;
+      --text:#f4f4f5;
+      --muted:#c4c4c7;
+      --border: rgba(255,255,255,.08);
+      --shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    html[data-theme="light"]{
+      --bg:#ffffff;
+      --surface:#ffffff; 
+      --surface-2:#f6f7f8;
+      --text:#0f0f0f;
+      --muted:#4b5563;
+      --border: rgba(0,0,0,.08);
+      --shadow: 0 12px 40px rgba(0,0,0,.08);
+    }
+
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:Poppins, Roboto, system-ui, -apple-system, Segoe UI, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale}
+    a{color:var(--text); text-decoration:none}
+
+    .container{max-width:1100px; margin-inline:auto; padding-inline:1rem}
+    header{position:sticky; top:0; z-index:50; backdrop-filter:saturate(180%) blur(6px); background:color-mix(in oklab, var(--surface), transparent 35%); border-bottom:1px solid var(--border)}
+    .nav{display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.9rem 0}
+    .brand{display:flex; gap:.6rem; align-items:center; font-weight:700; letter-spacing:.2px}
+    .logo{display:grid; place-items:center; width:36px; height:36px; background:var(--yt-red); border-radius:9px}
+    .logo svg{width:22px; height:22px; fill:#fff}
+
+    .actions{display:flex; gap:.5rem; align-items:center}
+    .chip, .nav a.cta{padding:.55rem .9rem; border-radius:12px; border:1px solid var(--border); background:var(--surface-2)}
+    .nav a.cta{background:var(--yt-red); color:#fff; font-weight:700; box-shadow:0 8px 24px rgba(255,0,0,.25)}
+    .switch{display:inline-flex; align-items:center; gap:.4rem; cursor:pointer}
+    .switch input{display:none}
+
+    /* Hero */
+    .hero{padding:64px 0 34px; text-align:center}
+    .badge{display:inline-flex; gap:.5rem; align-items:center; padding:.35rem .6rem; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted); font-size:.85rem}
+    .badge .dot{width:8px; height:8px; border-radius:999px; background:var(--yt-red); box-shadow:0 0 0 6px var(--ring)}
+    h1{font-size:clamp(1.75rem, 2.4vw + 1rem, 3rem); line-height:1.12; margin:.9rem 0 .6rem}
+    .sub{color:var(--muted); max-width:780px; margin:0 auto 1.2rem; font-weight:500}
+
+    /* Tool */
+    .tool{margin:22px auto 0; display:grid; gap:.75rem; grid-template-columns:1fr auto; align-items:stretch; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:.6rem; box-shadow:var(--shadow)}
+    .tool .field{position:relative}
+    .tool input{width:100%; height:54px; border:0; outline:none; border-radius:12px; padding:0 1rem 0 2.85rem; background:var(--surface-2); color:var(--text); font-size:1rem; border:1px solid transparent}
+    .tool input:focus{border-color:var(--yt-red); box-shadow:0 0 0 4px var(--ring)}
+    .tool .icon{position:absolute; inset:0 auto 0 .8rem; display:grid; place-items:center; width:26px; color:#cbd5e1}
+    .tool select{height:54px; border-radius:12px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:0 .8rem; font-weight:600}
+    .tool button{height:54px; padding:0 1.1rem; border:none; border-radius:12px; background:var(--yt-red); color:#fff; font-weight:700; letter-spacing:.2px; cursor:pointer; box-shadow:0 10px 24px rgba(255,0,0,.25); transition:transform .06s ease}
+    .tool button:disabled{opacity:.6; cursor:not-allowed}
+    .tool button:active{transform:translateY(1px)}
+
+    .helper{display:flex; gap:1rem; align-items:center; justify-content:center; margin-top:.6rem; color:var(--muted); font-size:.9rem}
+    .helper code{background:var(--surface-2); padding:.2rem .45rem; border-radius:8px; border:1px solid var(--border)}
+
+    /* Progress / Queue */
+    .status{max-width:900px; margin:18px auto 0; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1rem; display:none}
+    .status.active{display:block}
+    .row{display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap}
+    .progress{position:relative; width:100%; height:10px; background:var(--surface-2); border-radius:999px; overflow:hidden; border:1px solid var(--border); margin-top:.6rem}
+    .bar{position:absolute; inset:0 auto 0 0; width:0%; background:var(--yt-red); box-shadow:0 0 0 6px var(--ring) inset}
+
+    /* Cards / Grids */
+    .grid{display:grid; gap:1rem}
+    .benefits{padding:42px 0}
+    .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.1rem}
+    .card h3{margin:.4rem 0 .25rem}
+    .muted{color:var(--muted)}
+
+    /* How it works */
+    .how{padding:20px 0 40px}
+    .steps{display:grid; gap:1rem}
+    .step{display:flex; gap:.9rem; align-items:flex-start; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1rem}
+    .num{flex:0 0 36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--surface-2); color:var(--yt-red); font-weight:800}
+
+    /* FAQ */
+    .faq{padding:26px 0 54px}
+    details{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1rem 1rem; transition:background .2s}
+    summary{cursor:pointer; list-style:none; font-weight:600}
+    summary::-webkit-details-marker{display:none}
+    details[open]{background:var(--surface-2)}
+    details + details{margin-top:.7rem}
+
+    /* Footer */
+    footer{border-top:1px solid var(--border); background:color-mix(in oklab, var(--surface), transparent 10%)}
+    .footer-grid{display:grid; gap:1rem; padding:28px 0}
+    .fineprint{font-size:.85rem; color:var(--muted)}
+
+    /* Responsive */
+    @media (min-width: 720px){
+      .tool{grid-template-columns: 1fr auto auto}
+      .grid{grid-template-columns: repeat(4, 1fr)}
+      .steps{grid-template-columns: repeat(4, 1fr)}
+      .footer-grid{grid-template-columns: 2fr 1fr 1fr}
+      .status .row{flex-wrap:nowrap}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#" aria-label="TubeSaver home">
+        <span class="logo" aria-hidden="true" title="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+        <span id="brand">TubeSaver</span>
+      </a>
+      <div class="actions">
+        <!-- Language -->
+        <label class="chip" for="lang">
+          <select id="lang" aria-label="Language">
+            <option value="en">EN</option>
+            <option value="ar">AR</option>
+          </select>
+        </label>
+        <!-- Theme toggle -->
+        <label class="chip switch" title="Toggle theme">
+          <input id="theme-toggle" type="checkbox" />
+          <span id="theme-label">Dark</span>
+        </label>
+        <a class="cta" href="#tool">Download Now</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <span class="badge" aria-label="Fast, Free & Safe">
+        <span class="dot" aria-hidden="true"></span>
+        <span data-i18n="badge">Fast • Free • Safe</span>
+      </span>
+      <h1 data-i18n="title">Download Any YouTube Video in Seconds — Fast, Free & Safe</h1>
+      <p class="sub" data-i18n="subtitle">Paste the link, choose the quality, and hit download. No sign-up required!</p>
+
+      <!-- Tool -->
+      <form id="tool" class="tool" autocomplete="off" novalidate>
+        <div class="field" style="grid-column:1 / -1">
+          <span class="icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <input id="url" name="url" type="url" inputmode="url" placeholder="Paste YouTube link here (e.g., https://youtu.be/...)" aria-label="YouTube URL" required />
+        </div>
+        <select id="format" aria-label="Select format and quality">
+          <option value="mp4-1080">MP4 • 1080p (HD)</option>
+          <option value="mp4-720">MP4 • 720p</option>
+          <option value="mp4-480">MP4 • 480p (SD)</option>
+          <option value="mp3-320">MP3 • 320kbps (Audio)</option>
+          <option value="mp3-128">MP3 • 128kbps (Audio)</option>
+        </select>
+        <button id="download-btn" type="submit" aria-label="Download Now">Download Now</button>
+      </form>
+      <div class="helper">
+        <span data-i18n="pasteTip1">Tip: Press</span><code>Ctrl / ⌘ + V</code><span data-i18n="pasteTip2">to paste your link faster</span>
+      </div>
+
+      <!-- Status / Queue / Progress -->
+      <section id="status" class="status" aria-live="polite" aria-atomic="true">
+        <div class="row">
+          <div>
+            <strong id="status-text">Ready</strong>
+            <div class="fineprint" id="queue-text"></div>
+          </div>
+          <div>
+            <a id="download-link" class="cta" style="display:none" href="#" download>Download</a>
+          </div>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar" id="bar"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Benefits -->
+    <section class="benefits container">
+      <div class="grid">
+        <article class="card" aria-label="100% Free & Unlimited Downloads">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+          <h3 data-i18n="b1h">100% Free & Unlimited Downloads</h3>
+          <p class="muted" data-i18n="b1p">No paywalls, trials, or caps. Use it as much as you like.</p>
+        </article>
+        <article class="card" aria-label="Compatible with All Devices">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 3h-8v4h8z"/></svg>
+          <h3 data-i18n="b2h">Compatible with All Devices</h3>
+          <p class="muted" data-i18n="b2p">Works smoothly on PC, mobile, and tablets with a responsive layout.</p>
+        </article>
+        <article class="card" aria-label="No Watermarks or Ads">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <h3 data-i18n="b3h">No Watermarks or Ads in Videos</h3>
+          <p class="muted" data-i18n="b3p">Your downloads are clean and distraction-free.</p>
+        </article>
+        <article class="card" aria-label="Fast Conversion and Download">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <h3 data-i18n="b4h">Fast Conversion & Download Speeds</h3>
+          <p class="muted" data-i18n="b4p">Optimized pipeline ensures minimal waiting time.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How it Works -->
+    <section class="how container">
+      <h2 style="margin:0 0 .8rem" data-i18n="howH">How It Works</h2>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><div data-i18n="how1"><strong>Copy</strong> the YouTube link.</div></div>
+        <div class="step"><span class="num">2</span><div data-i18n="how2"><strong>Paste</strong> it into the box above.</div></div>
+        <div class="step"><span class="num">3</span><div data-i18n="how3"><strong>Choose</strong> format & click download.</div></div>
+        <div class="step"><span class="num">4</span><div data-i18n="how4"><strong>Enjoy</strong> your video offline.</div></div>
+      </div>
+    </section>
+
+    <!-- FAQ / SEO -->
+    <section class="faq container">
+      <h2 style="margin:0 0 .8rem" data-i18n="faqH">FAQ & Helpful Tips</h2>
+      <details>
+        <summary data-i18n="q1">Is it legal to download YouTube videos?</summary>
+        <div class="muted" style="margin-top:.5rem" data-i18n="a1">Downloading content may violate YouTube's Terms of Service unless you have permission from the copyright holder or the content is provided for download. Only download videos you own the rights to or that are in the public domain.</div>
+      </details>
+      <details>
+        <summary data-i18n="q2">Which formats do you support?</summary>
+        <div class="muted" style="margin-top:.5rem" data-i18n="a2">Common options include MP4 (1080p/720p/480p) for video and MP3 (320/128 kbps) for audio. Availability can vary by source video.</div>
+      </details>
+      <details>
+        <summary data-i18n="q3">Tips for the best quality</summary>
+        <div class="muted" style="margin-top:.5rem" data-i18n="a3">For crisp results, choose the highest resolution available (e.g., 1080p). If you only need audio, MP3 320 kbps gives near‑studio quality at a larger file size, while 128 kbps saves space.</div>
+      </details>
+      <details>
+        <summary data-i18n="q4">Is this tool safe and private?</summary>
+        <div class="muted" style="margin-top:.5rem" data-i18n="a4">We prioritize security and minimal data processing. Links are handled only to process your requested conversion. We never require sign‑up. Always ensure you trust the content you download.</div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <div class="brand" style="margin:.8rem 0 0">
+          <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          <strong>TubeSaver</strong>
+        </div>
+        <p class="fineprint" style="margin:.6rem 0 1.2rem" data-i18n="tag">Lightning‑fast conversions with a clean, ad‑free experience.</p>
+      </div>
+      <div>
+        <h4 data-i18n="legalH">Legal</h4>
+        <ul class="fineprint" style="padding:0; margin:.6rem 0; list-style:none; display:grid; gap:.4rem">
+          <li><a href="#" aria-label="Terms of Service" data-i18n="tos">Terms of Service</a></li>
+          <li><a href="#" aria-label="Disclaimer" data-i18n="disc">Disclaimer</a></li>
+          <li><a href="#" aria-label="Privacy" data-i18n="privacy">Privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="contactH">Contact</h4>
+        <ul class="fineprint" style="padding:0; margin:.6rem 0; list-style:none; display:grid; gap:.4rem">
+          <li><a href="mailto:support@tubesaver.example" aria-label="Email support">support@tubesaver.example</a></li>
+          <li><a href="#" aria-label="Support Center" data-i18n="support">Support Center</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container" style="padding-bottom:26px">
+      <p class="fineprint" data-i18n="disclaimer">Disclaimer: This site is not affiliated with or endorsed by YouTube/Google. Use only to download content you own or have permission to use. Respect all copyrights and platform terms.</p>
+    </div>
+  </footer>
+
+  <script>
+    // ====================
+    // Theme toggle
+    // ====================
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeLabel = document.getElementById('theme-label');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const savedTheme = localStorage.getItem('theme') || (prefersDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeToggle.checked = savedTheme === 'dark';
+    themeLabel.textContent = savedTheme === 'dark' ? 'Dark' : 'Light';
+
+    themeToggle.addEventListener('change', ()=>{
+      const next = themeToggle.checked ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      themeLabel.textContent = next === 'dark' ? 'Dark' : 'Light';
+      localStorage.setItem('theme', next);
+    });
+
+    // ====================
+    // i18n (EN/AR) & RTL
+    // ====================
+    const langSel = document.getElementById('lang');
+    const savedLang = localStorage.getItem('lang') || 'en';
+    langSel.value = savedLang;
+    applyLang(savedLang);
+
+    langSel.addEventListener('change', ()=>{
+      const v = langSel.value;
+      localStorage.setItem('lang', v);
+      applyLang(v);
+    });
+
+    const dict = {
+      en: {
+        badge: 'Fast • Free • Safe',
+        title: 'Download Any YouTube Video in Seconds — Fast, Free & Safe',
+        subtitle: 'Paste the link, choose the quality, and hit download. No sign-up required!',
+        pasteTip1: 'Tip: Press', pasteTip2: 'to paste your link faster',
+        b1h:'100% Free & Unlimited Downloads', b1p:'No paywalls, trials, or caps. Use it as much as you like.',
+        b2h:'Compatible with All Devices', b2p:'Works smoothly on PC, mobile, and tablets with a responsive layout.',
+        b3h:'No Watermarks or Ads in Videos', b3p:'Your downloads are clean and distraction-free.',
+        b4h:'Fast Conversion & Download Speeds', b4p:'Optimized pipeline ensures minimal waiting time.',
+        howH:'How It Works', how1:'<strong>Copy</strong> the YouTube link.', how2:'<strong>Paste</strong> it into the box above.', how3:'<strong>Choose</strong> format & click download.', how4:'<strong>Enjoy</strong> your video offline.',
+        faqH:'FAQ & Helpful Tips',
+        q1:'Is it legal to download YouTube videos?', a1:"Downloading content may violate YouTube's Terms of Service unless you have permission from the copyright holder or the content is provided for download. Only download videos you own the rights to or that are in the public domain.",
+        q2:'Which formats do you support?', a2:'Common options include MP4 (1080p/720p/480p) for video and MP3 (320/128 kbps) for audio. Availability can vary by source video.',
+        q3:'Tips for the best quality', a3:'For crisp results, choose the highest resolution available (e.g., 1080p). If you only need audio, MP3 320 kbps gives near‑studio quality at a larger file size, while 128 kbps saves space.',
+        q4:'Is this tool safe and private?', a4:'We prioritize security and minimal data processing. Links are handled only to process your requested conversion. We never require sign‑up. Always ensure you trust the content you download.',
+        tag:'Lightning‑fast conversions with a clean, ad‑free experience.',
+        legalH:'Legal', tos:'Terms of Service', disc:'Disclaimer', privacy:'Privacy', contactH:'Contact', support:'Support Center', disclaimer:'Disclaimer: This site is not affiliated with or endorsed by YouTube/Google. Use only to download content you own or have permission to use. Respect all copyrights and platform terms.'
+      },
+      ar: {
+        badge: 'سريع • مجاني • آمن',
+        title: 'حمّل أي فيديو من يوتيوب خلال ثوانٍ — سريع ومجاني وآمن',
+        subtitle: 'ألصق الرابط، اختر الجودة، واضغط تنزيل. بدون تسجيل!',
+        pasteTip1: 'نصيحة: اضغط', pasteTip2: 'للصق الرابط أسرع',
+        b1h:'مجاني 100% وتنزيلات غير محدودة', b1p:'لا جدران دفع أو فترات تجريبية أو حدود.',
+        b2h:'متوافق مع جميع الأجهزة', b2p:'يعمل بسلاسة على الكمبيوتر والهاتف والتابلت مع تصميم متجاوب.',
+        b3h:'بدون علامات مائية أو إعلانات', b3p:'تنزيلات نظيفة وخالية من الإزعاج.',
+        b4h:'تحويل وتنزيل فائق السرعة', b4p:'مسار محسن لتقليل وقت الانتظار.',
+        howH:'كيف يعمل', how1:'<strong>انسخ</strong> رابط يوتيوب.', how2:'<strong>الصق</strong> الرابط في الصندوق بالأعلى.', how3:'<strong>اختر</strong> الصيغة واضغط تنزيل.', how4:'<strong>استمتع</strong> بمشاهدة الفيديو دون اتصال.',
+        faqH:'الأسئلة الشائعة ونصائح مفيدة',
+        q1:'هل تنزيل فيديوهات يوتيوب قانوني؟', a1:'قد يخالف التنزيل شروط خدمة يوتيوب ما لم تكن لديك إذن من صاحب الحقوق أو كان المحتوى متاحًا للتنزيل. نزّل فقط المحتوى الذي تملك حقوقه أو المتاح ضمن الملكية العامة.',
+        q2:'ما الصيغ المدعومة؟', a2:'تشمل الخيارات الشائعة MP4 (1080p/720p/480p) للفيديو وMP3 (320/128 kbps) للصوت. قد تختلف الإتاحة حسب الفيديو.',
+        q3:'نصائح لأفضل جودة', a3:'لأفضل نتيجة اختر أعلى دقة متاحة (مثل 1080p). للصوت فقط يمنح MP3 320kbps جودة عالية مع حجم أكبر، بينما 128kbps يوفر المساحة.',
+        q4:'هل الأداة آمنة وتحافظ على الخصوصية؟', a4:'نولي الأمان وتقليل البيانات أولوية. نستخدم الروابط لمعالجة التحويل فقط، ولا نطلب التسجيل. تأكد دائمًا من موثوقية المحتوى الذي تنزّله.',
+        tag:'تحويلات سريعة وتجربة نظيفة بلا إعلانات.',
+        legalH:'قانوني', tos:'الشروط', disc:'إخلاء المسؤولية', privacy:'الخصوصية', contactH:'اتصال', support:'الدعم', disclaimer:'إخلاء المسؤولية: هذا الموقع غير تابع ليوتيوب/جوجل. استخدمه فقط لتنزيل المحتوى الذي تملكه أو لديك إذن باستخدامه. احترم حقوق النشر وشروط المنصات.'
+      }
+    };
+
+    function applyLang(code){
+      const t = dict[code] || dict.en;
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el=>{
+        const key = el.getAttribute('data-i18n');
+        if(t[key] !== undefined){
+          // Supports innerHTML for strings that include <strong>
+          el.innerHTML = t[key];
+        }
+      });
+      const url = document.getElementById('url');
+      if(code==='ar') url.placeholder = 'ألصق رابط يوتيوب هنا (مثال: https://youtu.be/...)';
+      else url.placeholder = 'Paste YouTube link here (e.g., https://youtu.be/...)';
+    }
+
+    // ====================
+    // Downloader wiring (frontend)
+    // Queue + progress + rate limit aware
+    // ====================
+    const form = document.getElementById('tool');
+    const urlInput = document.getElementById('url');
+    const formatSel = document.getElementById('format');
+    const statusBox = document.getElementById('status');
+    const statusText = document.getElementById('status-text');
+    const queueText = document.getElementById('queue-text');
+    const bar = document.getElementById('bar');
+    const progressEl = document.querySelector('.progress');
+    const dlBtn = document.getElementById('download-btn');
+    const dlLink = document.getElementById('download-link');
+
+    function isYouTubeURL(value){
+      try{ const u = new URL(value); return /(^|\.)youtube\.com$/.test(u.hostname) || /(^|\.)youtu\.be$/.test(u.hostname);}catch{ return false; }
+    }
+
+    function setProgress(p){
+      const clamped = Math.max(0, Math.min(100, p|0));
+      bar.style.width = clamped + '%';
+      progressEl.setAttribute('aria-valuenow', clamped);
+    }
+
+    function setStatus(text, queue){
+      statusBox.classList.add('active');
+      statusText.textContent = text;
+      queueText.textContent = queue || '';
+    }
+
+    async function createJob(url, fmt){
+      // POST /api/jobs  -> { jobId, queued: true, queuePosition }
+      const res = await fetch('/api/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ url, format: fmt })});
+      if(res.status === 429){ throw { rateLimited:true, retryAfter: res.headers.get('Retry-After') || 5 }; }
+      if(!res.ok){ throw new Error('Failed to create job'); }
+      return res.json();
+    }
+
+    async function getJob(jobId){
+      // GET /api/jobs/:id -> { status: 'queued'|'processing'|'done'|'error', progress, queuePosition, eta, downloadUrl, error }
+      const res = await fetch(`/api/jobs/${jobId}`);
+      if(res.status === 429){ throw { rateLimited:true, retryAfter: res.headers.get('Retry-After') || 5 }; }
+      if(!res.ok){ throw new Error('Failed to fetch job'); }
+      return res.json();
+    }
+
+    function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+    async function poll(jobId){
+      let backoff = 1000; // 1s -> 5s
+      while(true){
+        try{
+          const j = await getJob(jobId);
+          if(j.status === 'queued'){
+            setStatus('Queued', j.queuePosition != null ? `Position in queue: ${j.queuePosition}` : '');
+            setProgress(1);
+          }else if(j.status === 'processing'){
+            setStatus('Processing', j.eta ? `ETA: ${Math.ceil(j.eta)}s` : '');
+            setProgress(j.progress || 10);
+          }else if(j.status === 'done'){
+            setStatus('Ready to download'); setProgress(100);
+            if(j.downloadUrl){ dlLink.href = j.downloadUrl; dlLink.style.display = 'inline-block'; }
+            dlBtn.disabled = false; return;
+          }else if(j.status === 'error'){
+            throw new Error(j.error || 'Conversion failed');
+          }
+          await sleep(1200);
+          backoff = 1000; // reset on success
+        }catch(err){
+          if(err && err.rateLimited){
+            const t = Math.min(5000, (Number(err.retryAfter) || 3) * 1000);
+            setStatus('Rate limited', `Retrying in ${Math.round(t/1000)}s...`);
+            await sleep(t);
+            continue;
+          }
+          // network or server error -> exponential backoff & retry
+          backoff = Math.min(5000, backoff * 1.6);
+          setStatus('Reconnecting…', `Retrying in ${Math.round(backoff/1000)}s`);
+          await sleep(backoff);
+        }
+      }
+    }
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      dlLink.style.display = 'none';
+      const url = urlInput.value.trim();
+      if(!isYouTubeURL(url)){
+        urlInput.focus();
+        urlInput.setSelectionRange(0, urlInput.value.length);
+        alert('Please paste a valid YouTube link (e.g., https://youtu.be/VIDEO_ID).');
+        return;
+      }
+      const fmt = formatSel.value;
+
+      // UI lock
+      dlBtn.disabled = true; setProgress(0); setStatus('Submitting…');
+
+      try{
+        const job = await createJob(url, fmt);
+        setStatus('Queued', job.queuePosition != null ? `Position in queue: ${job.queuePosition}` : '');
+        setProgress(1);
+        await poll(job.jobId);
+      }catch(err){
+        if(err && err.rateLimited){
+          setStatus('Rate limited', `Try again later`);
+        }else{
+          setStatus('Error', (err && err.message) || 'Unknown error');
+        }
+        dlBtn.disabled = false;
+      }
+    });
+
+    // Paste shortcut helper
+    document.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && document.activeElement !== urlInput){
+        urlInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
